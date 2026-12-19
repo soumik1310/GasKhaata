@@ -1,4 +1,5 @@
-import { getDefaultDays } from "../data/cylinderDefaults.js"; // NEW
+
+import { getDefaultDays } from "../data/cylinderDefaults.js";
 
 const DAY_MS = 86400000;
 
@@ -6,53 +7,99 @@ export const MIN_REFILLS_FOR_HISTORY = 3;
 export const URGENT_DAYS = 3;
 export const DUE_SOON_DAYS = 7;
 
-// (the old CYLINDER_DEFAULTS table was removed from here)
+const startOfDay = (date) => {
+  const convertedDate = new Date(date);
 
-// midnight (UTC) of the given date, as a number, so we compare whole days
-const startOfDay = (d) => {
-  const x = new Date(d);
-  return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate());
+  const year = convertedDate.getUTCFullYear();
+  const month = convertedDate.getUTCMonth();
+  const day = convertedDate.getUTCDate();
+
+  const midnightTimestamp = Date.UTC(year, month, day);
+
+  return midnightTimestamp;
 };
 
-const refillTimes = (household) =>
-  (household.refills || []).map((r) => startOfDay(r.date)).sort((a, b) => a - b);
+const refillTimes = (household) => {
+  const refills = household.refills || [];
+
+  const timestamps = refills.map((refill) => {
+    return startOfDay(refill.date);
+  });
+
+  timestamps.sort((first, second) => {
+    return first - second;
+  });
+
+  return timestamps;
+};
 
 export function getCycle(household) {
-  const times = refillTimes(household);
+  const timestamps = refillTimes(household);
 
-  // tier 1: the household's own history
-  if (times.length >= MIN_REFILLS_FOR_HISTORY) {
+  if (timestamps.length >= MIN_REFILLS_FOR_HISTORY) {
     const gaps = [];
-    for (let i = 1; i < times.length; i++) {
-      const gap = (times[i] - times[i - 1]) / DAY_MS;
-      if (gap > 0) gaps.push(gap);
+
+    for (let i = 1; i < timestamps.length; i++) {
+      const currentTimestamp = timestamps[i];
+      const previousTimestamp = timestamps[i - 1];
+
+      const difference = currentTimestamp - previousTimestamp;
+      const gapInDays = difference / DAY_MS;
+
+      if (gapInDays > 0) {
+        gaps.push(gapInDays);
+      }
     }
+
     if (gaps.length > 0) {
-      const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
-      return { days: mean, source: "history" };
+      const totalGap = gaps.reduce((total, gap) => {
+        return total + gap;
+      }, 0);
+
+      const averageGap = totalGap / gaps.length;
+
+      return {
+        days: averageGap,
+        source: "history"
+      };
     }
   }
 
-  // tier 2: the supplier's own estimate
   if (household.expectedCycleDays) {
-    return { days: household.expectedCycleDays, source: "supplier" };
+    return {
+      days: household.expectedCycleDays,
+      source: "supplier"
+    };
   }
 
-  // tier 3: researched default for the cylinder type (CHANGED)
-  return { days: getDefaultDays(household.cylinderType), source: "default" };
+  const defaultDays = getDefaultDays(household.cylinderType);
+
+  return {
+    days: defaultDays,
+    source: "default"
+  };
 }
 
 export function getStatus(daysLeft) {
-  if (daysLeft < 0) return "Overdue";
-  if (daysLeft <= URGENT_DAYS) return "Urgent";
-  if (daysLeft <= DUE_SOON_DAYS) return "Due Soon";
+  if (daysLeft < 0) {
+    return "Overdue";
+  }
+
+  if (daysLeft <= URGENT_DAYS) {
+    return "Urgent";
+  }
+
+  if (daysLeft <= DUE_SOON_DAYS) {
+    return "Due Soon";
+  }
+
   return "Safe";
 }
 
 export function predictRunout(household, today = new Date()) {
-  const times = refillTimes(household);
+  const timestamps = refillTimes(household);
 
-  if (times.length === 0) {
+  if (timestamps.length === 0) {
     return {
       status: "No data",
       cycleDays: null,
@@ -60,23 +107,31 @@ export function predictRunout(household, today = new Date()) {
       refillCount: 0,
       lastRefill: null,
       runoutDate: null,
-      daysLeft: null,
+      daysLeft: null
     };
   }
 
-  const last = times[times.length - 1];
+  const lastRefillTimestamp = timestamps[timestamps.length - 1];
+
   const cycle = getCycle(household);
+
   const cycleDays = Math.round(cycle.days);
-  const runout = last + cycleDays * DAY_MS;
-  const daysLeft = Math.round((runout - startOfDay(today)) / DAY_MS);
+
+  const runoutTimestamp = lastRefillTimestamp + (cycleDays * DAY_MS);
+
+  const todayTimestamp = startOfDay(today);
+
+  const difference = runoutTimestamp - todayTimestamp;
+
+  const daysLeft = Math.round(difference / DAY_MS);
 
   return {
     status: getStatus(daysLeft),
-    cycleDays,
+    cycleDays: cycleDays,
     source: cycle.source,
-    refillCount: times.length,
-    lastRefill: new Date(last),
-    runoutDate: new Date(runout),
-    daysLeft,
+    refillCount: timestamps.length,
+    lastRefill: new Date(lastRefillTimestamp),
+    runoutDate: new Date(runoutTimestamp),
+    daysLeft: daysLeft
   };
 }

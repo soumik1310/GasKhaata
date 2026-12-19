@@ -56,7 +56,6 @@ router.post("/register", async (req, res) => {
   }
 });
 
-// POST /api/auth/login  (distributor account)
 router.post("/login", async (req, res) => {
   try {
     const { password } = req.body ?? {};
@@ -82,15 +81,12 @@ router.post("/login", async (req, res) => {
   }
 });
 
-// POST /api/auth/logout  (both roles)
 router.post("/logout", (req, res) => {
-  // To delete a cookie, the options must match the ones used to set it (except maxAge)
   const { maxAge, ...clearOptions } = cookieOptions;
   res.clearCookie("token", clearOptions);
   res.json({ message: "Logged out" });
 });
 
-// GET /api/auth/me  (owner only, kept for the existing frontend)
 router.get("/me", auth, async (req, res) => {
   try {
     const supplier = await Supplier.findById(req.supplierId).select("-password");
@@ -103,7 +99,6 @@ router.get("/me", auth, async (req, res) => {
   }
 });
 
-// GET /api/auth/session: who is logged in (the client expects { role, user })
 router.get("/session", auth, async (req, res) => {
   try {
     const supplier = await Supplier.findById(req.supplierId).select("-password");

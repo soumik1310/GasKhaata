@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 
-// Owner-only guard: checks the cookie token and sets req.supplierId
+
 export default function auth(req, res, next) {
   const token = req.cookies?.token;
   if (!token) {
@@ -14,7 +14,7 @@ export default function auth(req, res, next) {
     return res.status(401).json({ message: "Invalid or expired token" });
   }
 
-  // old customer tokens (or tokens from before roles existed) must log in again
+  
   if (decoded.role !== "owner") {
     return res.status(401).json({ message: "Please log in again" });
   }

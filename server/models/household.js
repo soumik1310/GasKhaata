@@ -28,7 +28,7 @@ const householdSchema = new mongoose.Schema(
     },
 
     email: {
-      type: String, // the customer's email, for reminder and refill emails (optional)
+      type: String,
       trim: true,
       lowercase: true,
       match: [/^\S+@\S+\.\S+$/, "Enter a valid email address"],
@@ -63,12 +63,12 @@ const householdSchema = new mongoose.Schema(
 
     expectedCycleDays: {
       type: Number,
-      min: 1, // supplier's own estimate
+      min: 1, 
     },
 
     alertLeadDays: {
       type: Number,
-      min: 0, // per-household override
+      min: 0, 
     },
 
     refills: [refillSchema],
@@ -78,8 +78,7 @@ const householdSchema = new mongoose.Schema(
       default: false,
     },
 
-    // "2026-12-09" (IST) = the supplier marked this delivery for that day.
-    // It only counts while the date is today; after that it expires on its own.
+    
     deliveryPlannedFor: {
       type: String,
     },
@@ -87,7 +86,6 @@ const householdSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// one distributor can't have two households with the same name ("sharma" = "Sharma")
 householdSchema.index(
   { supplier: 1, name: 1 },
   { unique: true, collation: { locale: "en", strength: 2 } }
