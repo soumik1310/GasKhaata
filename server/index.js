@@ -20,7 +20,17 @@ const app = express();
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+
+      const allowedOrigins = (process.env.CLIENT_URL ||
+        "http://localhost:5173")
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+
+      callback(null, allowedOrigins.includes(origin));
+    },
     credentials: true,
   })
 );
