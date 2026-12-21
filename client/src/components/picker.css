@@ -1,0 +1,46 @@
+.picker-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.picker-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker-results {
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid #d8dee9;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.picker-results button {
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-bottom: 1px solid #edf0f4;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.picker-results li:last-child button {
+  border-bottom: 0;
+}
+
+.picker {
+  height: 280px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.picker .leaflet-container {
+  height: 100%;
+  width: 100%;
+}
