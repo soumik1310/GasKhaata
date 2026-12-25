@@ -12,14 +12,13 @@ import {
 
 const router = express.Router();
 
-router.param("id", validateId);
 
 router.get("/", getHouseholds);
 router.get("/summary", getSummary);
 router.post("/", addHousehold);
-router.delete("/:id", deleteHousehold);
-router.post("/:id/plan-refill", planRefill);
-router.delete("/:id/plan-refill", cancelPlannedRefill);
-router.post("/:id/refills", logRefill);
+router.delete("/:id", validateId, deleteHousehold);
+router.post("/:id/plan-refill", validateId, planRefill);
+router.delete("/:id/plan-refill", validateId, cancelPlannedRefill);
+router.post("/:id/refills", validateId, logRefill);
 
 export default router;

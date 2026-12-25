@@ -1,4 +1,3 @@
-
 import { getDefaultDays } from "../data/cylinderDefaults.js";
 
 const DAY_MS = 86400000;
